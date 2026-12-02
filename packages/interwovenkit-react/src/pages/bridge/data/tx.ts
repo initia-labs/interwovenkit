@@ -22,7 +22,7 @@ import {
   useSignWithEthSecp256k1,
 } from "@/data/signer"
 import { waitForTxConfirmationWithClient } from "@/data/tx"
-import { TimeoutError, withTimeout } from "@/lib/promise"
+import { TimeoutError } from "@/lib/promise"
 import { Link, useLocationState, useNavigate } from "@/lib/router"
 import { useNotification } from "@/public/app/NotificationContext"
 import { DEFAULT_GAS_ADJUSTMENT } from "@/public/data/constants"
@@ -35,7 +35,7 @@ import { decodeCosmosAminoMessages } from "./bridgeTxUtils"
 import { useChainType, useFindSkipChain, useSkipChain } from "./chains"
 import { useCosmosWallets } from "./cosmos"
 import { isEthKeyChain, withInjectivePubkey } from "./eth-key"
-import { switchEthereumChain } from "./evm"
+import { switchEthereumChain, waitForEvmConfirmation } from "./evm"
 import type { FormValues } from "./form"
 import type { HistoryDetails } from "./history"
 import { useBridgeHistoryList } from "./history"
@@ -181,15 +181,13 @@ export function useBridgeTx(tx: TxJson, options?: UseBridgeTxOptions) {
           const signer = await provider.getSigner()
           await switchEthereumChain(provider, srcChain)
           const response = await signer.sendTransaction({ chainId, to, value, data: `0x${data}` })
-          // ethers' wait() has no built-in timeout (timeout parameter
-          // defaults to 0/disabled). If the tx is dropped without an
-          // on-chain replacement, the promise hangs indefinitely.
-          // 30s matches the Cosmos waitForTxConfirmationWithClient timeout.
-          const wait = withTimeout(
-            response.wait(),
-            30_000,
-            "Transaction was not confirmed in time. It may still be processing.",
-          )
+          // Polled here instead of ethers' wait(): that rejects on one failed receipt read, which
+          // would report a broadcast transaction as failed. 30s matches the Cosmos
+          // waitForTxConfirmationWithClient timeout.
+          const wait = waitForEvmConfirmation(() => provider.getTransactionReceipt(response.hash), {
+            timeoutMs: 30_000,
+            timeoutMessage: "Transaction was not confirmed in time. It may still be processing.",
+          })
           return { txHash: response.hash, wait }
         }
 
