@@ -53,6 +53,17 @@ describe("waitForEvmConfirmation", () => {
     await expect(wait).rejects.toBeInstanceOf(TimeoutError)
   })
 
+  it("rejects with TimeoutError when a receipt read never settles", async () => {
+    const getReceipt = vi.fn().mockReturnValue(new Promise(() => {}))
+
+    const wait = waitForEvmConfirmation(getReceipt, OPTIONS)
+    const assertion = expect(wait).rejects.toEqual(new TimeoutError("Not confirmed in time"))
+    await vi.advanceTimersByTimeAsync(30_000)
+
+    await assertion
+    expect(getReceipt).toHaveBeenCalledTimes(1)
+  })
+
   it("rejects with TimeoutError when every read fails until the deadline", async () => {
     const getReceipt = vi.fn().mockRejectedValue(new Error("rpc down"))
 
