@@ -45,9 +45,11 @@ interface WaitForEvmConfirmationOptions {
 }
 
 /**
- * Resolves once the receipt reports success, and rejects on a revert or with `TimeoutError` at the
- * deadline. A failed read is only "not yet": the wallet's own RPC answers these, and its outage
- * says nothing about a transaction that was already broadcast.
+ * Resolves once a receipt arrives that does not report a revert, and rejects on a revert or with
+ * `TimeoutError` at the deadline. A failed read is only "not yet": the wallet's own RPC answers
+ * these, and its outage says nothing about a transaction that was already broadcast. A receipt
+ * without a status counts as confirmed: it is final on chains that never report one, so polling
+ * again could only end in a timeout for a mined transaction.
  */
 export function waitForEvmConfirmation(
   getReceipt: () => Promise<{ status: number | null } | null>,

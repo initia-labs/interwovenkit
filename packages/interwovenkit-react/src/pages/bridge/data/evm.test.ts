@@ -34,6 +34,13 @@ describe("waitForEvmConfirmation", () => {
     await expect(wait).resolves.toBeUndefined()
   })
 
+  it("resolves on a receipt that carries no status", async () => {
+    const getReceipt = vi.fn().mockResolvedValue({ status: null })
+
+    await expect(waitForEvmConfirmation(getReceipt, OPTIONS)).resolves.toBeUndefined()
+    expect(getReceipt).toHaveBeenCalledTimes(1)
+  })
+
   it("rejects when the transaction reverted", async () => {
     const getReceipt = vi.fn().mockResolvedValue({ status: 0 })
 
