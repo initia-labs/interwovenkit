@@ -7,9 +7,9 @@ import Footer from "@/components/Footer"
 import FormHelp from "@/components/form/FormHelp"
 import { normalizeError } from "@/data/http"
 import { useGetProvider } from "@/data/signer"
-import { TimeoutError, withTimeout } from "@/lib/promise"
+import { TimeoutError } from "@/lib/promise"
 import { useFindSkipChain } from "./data/chains"
-import { switchEthereumChain } from "./data/evm"
+import { switchEthereumChain, waitForEvmConfirmation } from "./data/evm"
 import {
   getErc20ApprovalStateKey,
   shouldResetErc20ApprovalMutationState,
@@ -115,13 +115,11 @@ const FooterWithErc20Approval = ({ tx, children }: Props) => {
           ]
           const tokenContract = new ethers.Contract(token_contract, erc20Abi, signer)
           const response = await tokenContract.approve(spender, amount)
-          // Same timeout as bridge tx — ethers' wait() has no built-in
-          // timeout. If the tx is dropped without replacement, it hangs.
-          await withTimeout(
-            response.wait(),
-            30_000,
-            "Approval was not confirmed in time. It may still be processing.",
-          )
+          // Same polling and timeout as the bridge tx.
+          await waitForEvmConfirmation(() => provider.getTransactionReceipt(response.hash), {
+            timeoutMs: 30_000,
+            timeoutMessage: "Approval was not confirmed in time. It may still be processing.",
+          })
         }
 
         return true
