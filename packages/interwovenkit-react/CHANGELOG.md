@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.13.6](https://github.com/initia-labs/interwovenkit/compare/v2.13.5...v2.13.6) (2026-12-03)
+
+
+### Bug Fixes
+
+* **bridge:** tolerate failed EVM receipt reads ([#282](https://github.com/initia-labs/interwovenkit/issues/282)) ([3135fcf](https://github.com/initia-labs/interwovenkit/commit/3135fcfa133ef49efa81d2a11e9852770afc9499))
+
 ## [2.13.5](https://github.com/initia-labs/interwovenkit/compare/v2.13.4...v2.13.5) (2026-11-10)
 
 
