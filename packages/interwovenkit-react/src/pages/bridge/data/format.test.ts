@@ -78,23 +78,59 @@ describe("formatDuration", () => {
 })
 
 describe("formatFees", () => {
+  const INIT = { chain_id: "interwoven-1", denom: "uinit", decimals: 6, symbol: "INIT" }
+  const USDC = { chain_id: "1", denom: "0xA0b8", decimals: 6, symbol: "USDC" }
+
+  it("returns undefined without fees", () => {
+    expect(formatFees()).toBeUndefined()
+  })
+
   it("formats a single fee entry", () => {
-    const fees = [{ amount: "1234567", origin_asset: { decimals: 6, symbol: "INIT" } }]
+    const fees = [{ amount: "1234567", origin_asset: INIT }]
     // @ts-expect-error unused values are not defined
     expect(formatFees(fees)).toBe("1.234567 INIT")
   })
 
-  it("formats multiple fee entries", () => {
+  it("formats fees in different assets separately", () => {
     const fees = [
-      { amount: "1000000", origin_asset: { decimals: 6, symbol: "INIT" } },
-      { amount: "500", origin_asset: { decimals: 0, symbol: "USDC" } },
+      { amount: "1000000", origin_asset: INIT },
+      { amount: "500", origin_asset: { ...USDC, decimals: 0 } },
     ]
     // @ts-expect-error unused values are not defined
     expect(formatFees(fees)).toBe("1.000000 INIT, 500 USDC")
   })
 
+  it("sums fees paid in the same asset", () => {
+    const fees = [
+      { amount: "953", origin_asset: USDC },
+      { amount: "1000000", origin_asset: INIT },
+      { amount: "18", origin_asset: USDC },
+    ]
+    // @ts-expect-error unused values are not defined
+    expect(formatFees(fees)).toBe("0.000971 USDC, 1.000000 INIT")
+  })
+
+  it("keeps the same symbol on different chains separate", () => {
+    const fees = [
+      { amount: "953", origin_asset: USDC },
+      { amount: "18", origin_asset: { ...USDC, chain_id: "8453" } },
+    ]
+    // @ts-expect-error unused values are not defined
+    expect(formatFees(fees)).toBe("0.000953 USDC, 0.000018 USDC")
+  })
+
+  it("treats an unquoted amount as zero", () => {
+    const fees = [
+      { amount: "953", origin_asset: USDC },
+      { amount: "", origin_asset: USDC },
+      { origin_asset: USDC },
+    ]
+    // @ts-expect-error unused values are not defined
+    expect(formatFees(fees)).toBe("0.000953 USDC")
+  })
+
   it("limits decimal places to 6", () => {
-    const fees = [{ amount: "123456789", origin_asset: { decimals: 8, symbol: "ETH" } }]
+    const fees = [{ amount: "123456789", origin_asset: { ...INIT, decimals: 8, symbol: "ETH" } }]
     // @ts-expect-error unused values are not defined
     expect(formatFees(fees)).toBe("1.234567 ETH")
   })
