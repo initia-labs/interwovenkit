@@ -1,4 +1,4 @@
-import type { FeeJson } from "@skip-go/client"
+import type { AssetJson, FeeJson } from "@skip-go/client"
 import BigNumber from "bignumber.js"
 import { formatAmount } from "@initia/utils"
 import { parseQuantity } from "@/lib/amountValidation"
@@ -43,10 +43,19 @@ export function calculateMinimumReceived(amountOut: string, slippagePercent: str
 }
 
 export function formatFees(fees?: FeeJson[]) {
-  return fees
-    ?.map((fee) => {
-      const { amount, origin_asset } = fee
-      return `${formatAmount(amount, { decimals: origin_asset.decimals ?? 0 })} ${origin_asset.symbol}`
-    })
-    .join(", ")
+  if (!fees) return
+
+  // Skip quotes every fee component as its own entry (e.g. the relay fee and the
+  // max fee of one CCTP transfer), so entries paid in the same asset are summed.
+  const totals = new Map<string, { amount: BigNumber; asset: AssetJson }>()
+  for (const { amount, origin_asset } of fees) {
+    const key = `${origin_asset.chain_id}:${origin_asset.denom}`
+    const total = totals.get(key)?.amount ?? BigNumber(0)
+    // `amount` is undefined or "" when Skip does not quote a per-fee value.
+    totals.set(key, { amount: total.plus(amount || 0), asset: origin_asset })
+  }
+
+  return Array.from(totals.values(), ({ amount, asset }) => {
+    return `${formatAmount(amount.toFixed(), { decimals: asset.decimals ?? 0 })} ${asset.symbol}`
+  }).join(", ")
 }
