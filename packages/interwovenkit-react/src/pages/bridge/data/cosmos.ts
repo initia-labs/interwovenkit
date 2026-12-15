@@ -9,8 +9,13 @@ declare global {
   }
 }
 
+// Shared default so `list` keeps its identity across renders when the host configures no
+// wallets. Consumers memoize signers on `list`, and a fresh array per render would refetch
+// the source public key on every render.
+const NO_CONFIG_WALLETS: CosmosWallet[] = []
+
 export function useCosmosWallets() {
-  const { cosmosWallets: configWallets = [] } = useConfig()
+  const { cosmosWallets: configWallets = NO_CONFIG_WALLETS } = useConfig()
 
   // Config wallets first — intentionally added, should be prominent.
   // Dedup: config wallet with matching name replaces its built-in counterpart.
